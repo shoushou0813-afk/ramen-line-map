@@ -22,6 +22,8 @@ export default function PostForm({ session, stationId, onPosted, post = null, on
   // 編集時に、今の写真をそのまま使う場合の URL。「写真を外す」で null にする
   const [currentImageUrl, setCurrentImageUrl] = useState(post?.image_url ?? null);
   const [imagePreview, setImagePreview] = useState(post?.image_url ?? "");
+  // ファイル選択欄は中身を直接空にできないので、key を変えて作り直す（取り消したあと同じ写真を選び直せるように）
+  const [imageInputKey, setImageInputKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -33,10 +35,19 @@ export default function PostForm({ session, stationId, onPosted, post = null, on
     setImagePreview(file ? URL.createObjectURL(file) : currentImageUrl ?? "");
   }
 
+  // いま選んだ写真を取り消す。編集中なら、もとの写真に戻す
+  function cancelPickedImage() {
+    setImageFile(null);
+    setImagePreview(currentImageUrl ?? "");
+    setImageInputKey((k) => k + 1);
+  }
+
+  // 編集中に、もとの写真を投稿から外す
   function removeImage() {
     setImageFile(null);
     setCurrentImageUrl(null);
     setImagePreview("");
+    setImageInputKey((k) => k + 1);
   }
 
   function resetForm() {
@@ -47,6 +58,7 @@ export default function PostForm({ session, stationId, onPosted, post = null, on
     setVisitedOn(toDateInputValue(new Date()));
     setImageFile(null);
     setImagePreview("");
+    setImageInputKey((k) => k + 1);
   }
 
   async function handleSubmit() {
@@ -170,6 +182,7 @@ export default function PostForm({ session, stationId, onPosted, post = null, on
       />
 
       <input
+        key={imageInputKey}
         id={`image-${post?.id ?? "new"}`}
         className="image-input"
         type="file"
@@ -182,10 +195,17 @@ export default function PostForm({ session, stationId, onPosted, post = null, on
       </label>
 
       {imagePreview && <img className="form-image-preview" src={imagePreview} alt="プレビュー" />}
-      {editing && imagePreview && (
-        <button type="button" className="link-button" onClick={removeImage} disabled={saving}>
-          写真を外す
+      {imageFile ? (
+        <button type="button" className="link-button" onClick={cancelPickedImage} disabled={saving}>
+          {currentImageUrl ? "選んだ写真を取り消す（もとの写真に戻す）" : "写真を取り消す"}
         </button>
+      ) : (
+        editing &&
+        imagePreview && (
+          <button type="button" className="link-button" onClick={removeImage} disabled={saving}>
+            写真を外す
+          </button>
+        )
       )}
 
       {error && <p className="error">{error}</p>}
